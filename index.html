@@ -1,0 +1,321 @@
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--font-sans);font-size:14px;color:var(--color-text-primary)}
+.tabs{display:flex;gap:4px;border-bottom:0.5px solid var(--color-border-tertiary);margin-bottom:1.5rem}
+.tab{padding:8px 16px;cursor:pointer;border-bottom:2px solid transparent;color:var(--color-text-secondary);font-size:13px}
+.tab.active{border-bottom:2px solid var(--color-text-primary);color:var(--color-text-primary);font-weight:500}
+.card{background:var(--color-background-primary);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);padding:1rem 1.25rem;margin-bottom:12px}
+.section-label{font-size:11px;color:var(--color-text-tertiary);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:8px}
+.badge{display:inline-flex;align-items:center;padding:2px 8px;border-radius:4px;font-size:11px;font-weight:500}
+.badge-blue{background:#E6F1FB;color:#0C447C}
+.badge-green{background:#EAF3DE;color:#27500A}
+.badge-amber{background:#FAEEDA;color:#633806}
+.badge-gray{background:#F1EFE8;color:#444441}
+.badge-coral{background:#FAECE7;color:#712B13}
+.badge-purple{background:#EEEDFE;color:#3C3489}
+.shift-cell{width:32px;height:28px;border-radius:4px;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:500;border:0.5px solid var(--color-border-tertiary);background:var(--color-background-secondary);color:var(--color-text-tertiary)}
+.shift-cell.AM{background:#E6F1FB;color:#0C447C;border-color:#B5D4F4}
+.shift-cell.PM{background:#EAF3DE;color:#27500A;border-color:#C0DD97}
+.shift-cell.OFF{background:var(--color-background-secondary);color:var(--color-text-tertiary);border-color:var(--color-border-tertiary)}
+.shift-cell.ALL{background:#EEEDFE;color:#3C3489;border-color:#CECBF6}
+.editor-row{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:0.5px solid var(--color-border-tertiary)}
+.editor-row:last-child{border-bottom:none}
+.avatar{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:500;flex-shrink:0}
+.stat-card{background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:12px;text-align:center}
+.stat-num{font-size:22px;font-weight:500;line-height:1.2}
+.stat-label{font-size:11px;color:var(--color-text-secondary);margin-top:2px}
+.channel-pill{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:4px;font-size:11px;margin:2px}
+.progress-bar{height:6px;border-radius:3px;background:var(--color-background-secondary);margin-top:4px;overflow:hidden}
+.progress-fill{height:100%;border-radius:3px;transition:width 0.3s}
+input[type=number]{width:64px;padding:4px 6px;border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);background:var(--color-background-primary);color:var(--color-text-primary);font-size:12px;text-align:center}
+select{padding:4px 8px;border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);background:var(--color-background-primary);color:var(--color-text-primary);font-size:12px}
+.btn{padding:6px 14px;border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);background:var(--color-background-primary);color:var(--color-text-primary);cursor:pointer;font-size:12px}
+.btn:hover{background:var(--color-background-secondary)}
+.btn-primary{background:var(--color-text-primary);color:var(--color-background-primary);border-color:var(--color-text-primary)}
+.btn-primary:hover{opacity:0.85}
+.tag-row{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.legend{display:flex;gap:12px;font-size:11px;color:var(--color-text-secondary);margin-bottom:10px}
+.legend-item{display:flex;align-items:center;gap:4px}
+.dot{width:10px;height:10px;border-radius:2px}
+</style>
+
+<h2 class="sr-only">小編排班與渠道自動分配系統</h2>
+<div style="padding:1rem 0">
+
+<div id="app">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1.25rem">
+    <div>
+      <div style="font-size:16px;font-weight:500">渠道分配管理系統</div>
+      <div style="font-size:12px;color:var(--color-text-secondary);margin-top:2px">按排班自動分發公開渠道訊息給小編</div>
+    </div>
+    <div style="display:flex;gap:6px">
+      <select id="monthSel" onchange="render()">
+        <option value="5">2025 年 5 月</option>
+        <option value="6">2025 年 6 月</option>
+        <option value="7">2025 年 7 月</option>
+      </select>
+      <button class="btn btn-primary" onclick="autoDistribute()">自動分配渠道</button>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <div class="tab active" onclick="switchTab('schedule',this)">班表設定</div>
+    <div class="tab" onclick="switchTab('channels',this)">渠道管理</div>
+    <div class="tab" onclick="switchTab('distribution',this)">分配結果</div>
+    <div class="tab" onclick="switchTab('summary',this)">當月概覽</div>
+  </div>
+
+  <div id="tab-schedule"></div>
+  <div id="tab-channels" style="display:none"></div>
+  <div id="tab-distribution" style="display:none"></div>
+  <div id="tab-summary" style="display:none"></div>
+</div>
+
+<script>
+const DAYS = ['一','二','三','四','五','六','日'];
+const SHIFTS = ['AM','PM','ALL','OFF'];
+const SHIFT_COLORS = {AM:'badge-blue',PM:'badge-green',ALL:'badge-purple',OFF:'badge-gray'};
+const AVATAR_COLORS = ['#E6F1FB:#0C447C','#EAF3DE:#27500A','#EEEDFE:#3C3489','#FAEEDA:#633806','#FAECE7:#712B13','#F4C0D1:#72243E'];
+
+let state = {
+  editors: [
+    {id:'01',name:'小編 01',monthlyTarget:800,schedule:['AM','AM','PM','PM','AM','OFF','OFF']},
+    {id:'02',name:'小編 02',monthlyTarget:750,schedule:['PM','PM','AM','AM','PM','OFF','OFF']},
+    {id:'03',name:'小編 03',monthlyTarget:700,schedule:['ALL','OFF','ALL','OFF','ALL','AM','PM']},
+    {id:'04',name:'小編 04',monthlyTarget:650,schedule:['OFF','AM','AM','PM','PM','OFF','OFF']},
+  ],
+  channels: [
+    {id:'ch1',name:'FB 粉專',platform:'FB',dailyVol:120,assigned:null},
+    {id:'ch2',name:'IG 官方',platform:'IG',dailyVol:95,assigned:null},
+    {id:'ch3',name:'LINE 官方',platform:'LINE',dailyVol:200,assigned:null},
+    {id:'ch4',name:'YT 留言',platform:'YT',dailyVol:60,assigned:null},
+    {id:'ch5',name:'官網客服',platform:'WEB',dailyVol:85,assigned:null},
+    {id:'ch6',name:'PTT 板',platform:'PTT',dailyVol:40,assigned:null},
+    {id:'ch7',name:'TW 粉專',platform:'TW',dailyVol:75,assigned:null},
+  ],
+  currentTab:'schedule',
+  distributed:false
+};
+
+const PLAT_COLORS = {FB:'badge-blue',IG:'badge-coral',LINE:'badge-green',YT:'badge-amber',WEB:'badge-gray',PTT:'badge-purple',TW:'badge-blue'};
+
+function avatarStyle(idx){
+  const c=AVATAR_COLORS[idx%AVATAR_COLORS.length].split(':');
+  return `background:${c[0]};color:${c[1]}`;
+}
+
+function switchTab(tab,el){
+  state.currentTab=tab;
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  ['schedule','channels','distribution','summary'].forEach(t=>{
+    document.getElementById('tab-'+t).style.display=t===tab?'block':'none';
+  });
+  render();
+}
+
+function cycleShift(ei,di){
+  const cur=state.editors[ei].schedule[di];
+  const next=SHIFTS[(SHIFTS.indexOf(cur)+1)%SHIFTS.length];
+  state.editors[ei].schedule[di]=next;
+  render();
+}
+
+function autoDistribute(){
+  const editors=state.editors;
+  const channels=[...state.channels];
+  const sortedCh=[...channels].sort((a,b)=>b.dailyVol-a.dailyVol);
+  const load=editors.map(()=>0);
+  sortedCh.forEach(ch=>{
+    const activeDays=editors.map((e,i)=>{
+      return e.schedule.filter(s=>s!=='OFF').length;
+    });
+    const minLoad=Math.min(...load);
+    const candidates=load.map((l,i)=>({i,l,days:activeDays[i]})).filter(x=>x.l===minLoad);
+    const pick=candidates.sort((a,b)=>b.days-a.days)[0];
+    ch.assigned=editors[pick.i].id;
+    load[pick.i]+=ch.dailyVol;
+  });
+  state.channels=sortedCh.map(ch=>({...ch}));
+  state.distributed=true;
+  switchTab('distribution',document.querySelectorAll('.tab')[2]);
+}
+
+function updateTarget(ei,val){
+  state.editors[ei].monthlyTarget=parseInt(val)||0;
+}
+
+function render(){
+  renderSchedule();
+  renderChannels();
+  renderDistribution();
+  renderSummary();
+}
+
+function renderSchedule(){
+  const el=document.getElementById('tab-schedule');
+  const rows=state.editors.map((e,ei)=>{
+    const cells=e.schedule.map((s,di)=>`
+      <div class="shift-cell ${s}" onclick="cycleShift(${ei},${di})" title="點擊切換班別">${s}</div>
+    `).join('');
+    const activeDays=e.schedule.filter(s=>s!=='OFF').length;
+    return `
+    <div class="editor-row">
+      <div class="avatar" style="${avatarStyle(ei)}">${e.id}</div>
+      <div style="font-weight:500;width:70px;font-size:13px">${e.name}</div>
+      <div style="display:flex;gap:3px;flex:1">${cells}</div>
+      <div style="display:flex;align-items:center;gap:6px;margin-left:8px">
+        <span style="font-size:11px;color:var(--color-text-secondary)">月目標</span>
+        <input type="number" value="${e.monthlyTarget}" onchange="updateTarget(${ei},this.value)" min="0" max="9999">
+        <span style="font-size:11px;color:var(--color-text-secondary)">則</span>
+        <span class="badge badge-gray" style="font-size:10px">${activeDays}天/週</span>
+      </div>
+    </div>`;
+  }).join('');
+
+  el.innerHTML=`
+  <div class="card">
+    <div class="section-label">小編班表 — 點擊格子切換班別</div>
+    <div class="legend">
+      <div class="legend-item"><div class="dot" style="background:#B5D4F4"></div>AM 早班</div>
+      <div class="legend-item"><div class="dot" style="background:#C0DD97"></div>PM 晚班</div>
+      <div class="legend-item"><div class="dot" style="background:#CECBF6"></div>ALL 全天</div>
+      <div class="legend-item"><div class="dot" style="background:#D3D1C7"></div>OFF 休假</div>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;padding-left:110px">
+      ${DAYS.map(d=>`<div style="width:32px;text-align:center;font-size:11px;color:var(--color-text-secondary)">${d}</div>`).join('')}
+    </div>
+    ${rows}
+  </div>
+  <div style="display:flex;gap:6px;justify-content:flex-end;margin-top:4px">
+    <button class="btn" onclick="addEditor()">+ 新增小編</button>
+  </div>`;
+}
+
+function addEditor(){
+  const n=state.editors.length+1;
+  const id=n<10?'0'+n:''+n;
+  state.editors.push({id,name:'小編 '+id,monthlyTarget:600,schedule:['AM','AM','AM','AM','AM','OFF','OFF']});
+  render();
+}
+
+function renderChannels(){
+  const el=document.getElementById('tab-channels');
+  const rows=state.channels.map((ch,ci)=>`
+  <div class="editor-row" style="align-items:center">
+    <span class="badge ${PLAT_COLORS[ch.platform]||'badge-gray'}" style="width:42px;justify-content:center">${ch.platform}</span>
+    <div style="flex:1;font-size:13px;font-weight:500;margin-left:8px">${ch.name}</div>
+    <div style="display:flex;align-items:center;gap:6px">
+      <span style="font-size:11px;color:var(--color-text-secondary)">日均進線</span>
+      <input type="number" value="${ch.dailyVol}" onchange="state.channels[${ci}].dailyVol=parseInt(this.value)||0;state.distributed=false" min="0">
+      <span style="font-size:11px;color:var(--color-text-secondary)">則</span>
+      <span class="badge badge-gray" style="font-size:10px">月≈${Math.round(ch.dailyVol*22)}</span>
+    </div>
+  </div>`).join('');
+
+  const total=state.channels.reduce((s,c)=>s+c.dailyVol,0);
+  el.innerHTML=`
+  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:1rem">
+    <div class="stat-card"><div class="stat-num">${state.channels.length}</div><div class="stat-label">渠道總數</div></div>
+    <div class="stat-card"><div class="stat-num">${total}</div><div class="stat-label">日均總進線</div></div>
+    <div class="stat-card"><div class="stat-num">${Math.round(total*22).toLocaleString()}</div><div class="stat-label">月預估總量</div></div>
+  </div>
+  <div class="card">
+    <div class="section-label">渠道列表 — 設定日均進線數</div>
+    ${rows}
+  </div>
+  <div style="display:flex;gap:6px;justify-content:flex-end;margin-top:4px">
+    <button class="btn" onclick="addChannel()">+ 新增渠道</button>
+  </div>`;
+}
+
+function addChannel(){
+  const plats=['FB','IG','LINE','YT','WEB'];
+  const p=plats[state.channels.length%plats.length];
+  state.channels.push({id:'ch'+(state.channels.length+1),name:'新渠道 '+(state.channels.length+1),platform:p,dailyVol:50,assigned:null});
+  state.distributed=false;
+  render();
+}
+
+function renderDistribution(){
+  const el=document.getElementById('tab-distribution');
+  if(!state.distributed){
+    el.innerHTML=`<div style="text-align:center;padding:3rem;color:var(--color-text-secondary)">
+      <div style="font-size:32px;margin-bottom:12px">—</div>
+      <div style="font-size:14px">尚未分配，請點擊右上角「自動分配渠道」</div>
+    </div>`;
+    return;
+  }
+  const rows=state.editors.map((e,ei)=>{
+    const myChannels=state.channels.filter(c=>c.assigned===e.id);
+    const totalLoad=myChannels.reduce((s,c)=>s+c.dailyVol,0);
+    const monthLoad=Math.round(totalLoad*22);
+    const pct=Math.min(100,Math.round(monthLoad/e.monthlyTarget*100));
+    const barColor=pct>100?'#E24B4A':pct>80?'#BA7517':'#639922';
+    const pills=myChannels.map(c=>`<span class="channel-pill ${PLAT_COLORS[c.platform]||'badge-gray'}">${c.name} <b>${c.dailyVol}</b>/日</span>`).join('');
+    return `
+    <div class="card" style="margin-bottom:10px">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">
+        <div class="avatar" style="${avatarStyle(ei)}">${e.id}</div>
+        <div>
+          <div style="font-weight:500;font-size:13px">${e.name}</div>
+          <div style="font-size:11px;color:var(--color-text-secondary)">目標 ${e.monthlyTarget} 則 / 月</div>
+        </div>
+        <div style="margin-left:auto;text-align:right">
+          <div style="font-size:15px;font-weight:500">${monthLoad.toLocaleString()} <span style="font-size:11px;color:var(--color-text-secondary)">則/月</span></div>
+          <div style="font-size:11px;color:${barColor}">${pct}% 目標達成</div>
+        </div>
+      </div>
+      <div class="progress-bar"><div class="progress-fill" style="width:${pct}%;background:${barColor}"></div></div>
+      <div class="tag-row" style="margin-top:10px">${pills||'<span style="font-size:12px;color:var(--color-text-tertiary)">尚無分配渠道</span>'}</div>
+    </div>`;
+  }).join('');
+  el.innerHTML=rows;
+}
+
+function renderSummary(){
+  const el=document.getElementById('tab-summary');
+  const totalTarget=state.editors.reduce((s,e)=>s+e.monthlyTarget,0);
+  const totalCh=state.channels.reduce((s,c)=>s+c.dailyVol,0);
+  const monthTotal=Math.round(totalCh*22);
+  const gap=monthTotal-totalTarget;
+
+  const editorBars=state.editors.map((e,ei)=>{
+    const myC=state.channels.filter(c=>c.assigned===e.id);
+    const load=Math.round(myC.reduce((s,c)=>s+c.dailyVol,0)*22);
+    const pct=state.distributed?Math.min(120,Math.round(load/e.monthlyTarget*100)):0;
+    const barColor=pct>100?'#E24B4A':pct>80?'#BA7517':'#639922';
+    return `<div style="margin-bottom:10px">
+      <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:3px">
+        <span style="color:var(--color-text-secondary)">${e.name}</span>
+        <span>${state.distributed?load.toLocaleString():'—'} / ${e.monthlyTarget} 則</span>
+      </div>
+      <div class="progress-bar"><div class="progress-fill" style="width:${pct}%;background:${barColor}"></div></div>
+    </div>`;
+  }).join('');
+
+  el.innerHTML=`
+  <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-bottom:1rem">
+    <div class="stat-card"><div class="stat-num">${state.editors.length}</div><div class="stat-label">在職小編</div></div>
+    <div class="stat-card"><div class="stat-num">${state.channels.length}</div><div class="stat-label">管理渠道</div></div>
+    <div class="stat-card"><div class="stat-num">${monthTotal.toLocaleString()}</div><div class="stat-label">月預估進線總量</div></div>
+    <div class="stat-card"><div class="stat-num" style="color:${gap>0?'#E24B4A':'#639922'}">${gap>0?'+':'-'}${Math.abs(gap).toLocaleString()}</div><div class="stat-label">量能差距</div></div>
+  </div>
+  <div class="card">
+    <div class="section-label">小編月負載概況</div>
+    ${editorBars}
+  </div>
+  <div class="card" style="margin-top:12px">
+    <div class="section-label">分配邏輯說明</div>
+    <div style="font-size:12px;color:var(--color-text-secondary);line-height:1.8">
+      1. 依渠道日均進線量由高到低排序<br>
+      2. 每次將最高量渠道分配給目前累積負載最低的值班小編<br>
+      3. 同負載時優先分配給當週上班天數較多的小編<br>
+      4. 班別休假（OFF）期間不接受分配
+    </div>
+  </div>`;
+}
+
+render();
+</script>
